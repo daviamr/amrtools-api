@@ -1,0 +1,115 @@
+{
+  "_comment": "Offsets do Client Padrão (game.exe).",
+  "processNames": [
+    "game"
+  ],
+  "preferredProcess": "game",
+  "moduleName": "",
+  "pointerSize": 4,
+  "pollIntervalMs": 10,
+  "hpCurrent": {
+    "baseOffset": "0x11D8668",
+    "offsets": [],
+    "type": "int32"
+  },
+  "hpMax": {
+    "baseOffset": "0x0",
+    "offsets": [],
+    "type": "int32"
+  },
+  "spCurrent": {
+    "baseOffset": "0x11D8670",
+    "offsets": [],
+    "type": "int32"
+  },
+  "spMax": {
+    "baseOffset": "0x0",
+    "offsets": [],
+    "type": "int32"
+  },
+  "characterName": {
+    "baseOffset": "0x11DB2B8",
+    "offsets": [],
+    "type": "string",
+    "maxLength": 24
+  },
+  "characterClass": {
+    "baseOffset": "0x11D4008",
+    "offsets": [],
+    "type": "int32"
+  },
+  "loginFlag": {
+    "baseOffset": "0x0",
+    "offsets": [],
+    "type": "int32",
+    "nonzeroMeansLoggedIn": true
+  },
+  "weightCurrent": {
+    "baseOffset": "0x11D4800",
+    "offsets": [],
+    "type": "int32"
+  },
+  "weightMax": {
+    "baseOffset": "0x11D47FC",
+    "offsets": [],
+    "type": "int32"
+  },
+  "playerX": {
+    "moduleName": "RagnaFutureAutoPlay.dll",
+    "baseOffset": "0x20FC770",
+    "offsets": ["0x0", "0x10"],
+    "type": "float"
+  },
+  "playerY": {
+    "moduleName": "RagnaFutureAutoPlay.dll",
+    "baseOffset": "0x20FC770",
+    "offsets": ["0x0", "0x18"],
+    "type": "float"
+  },
+  "playerCellX": {
+    "baseOffset": "0x11C0EE4",
+    "offsets": [],
+    "type": "int32"
+  },
+  "playerCellY": {
+    "baseOffset": "0x11C0EE8",
+    "offsets": [],
+    "type": "int32"
+  },
+  "nearestMobX": {
+    "baseOffset": "0xDEDEBC",
+    "offsets": ["0xCC", "0x10", "0x0", "0x8", "0x10"],
+    "type": "float"
+  },
+  "nearestMobY": {
+    "baseOffset": "0xDEDEBC",
+    "offsets": ["0xCC", "0x10", "0x0", "0x8", "0x18"],
+    "type": "float"
+  },
+  "nearestEntityId": {
+    "baseOffset": "0xDEDEBC",
+    "offsets": ["0xCC", "0x10", "0x0", "0x8", "0x10C"],
+    "type": "int32"
+  },
+  "focusMobHp": {
+    "moduleName": "RagnaFutureAutoPlay.dll",
+    "baseOffset": "0x210A788",
+    "offsets": ["0xA0"],
+    "type": "int32"
+  },
+  "cameraY": {
+    "baseOffset": "0x11D4810",
+    "offsets": ["0x0", "0xD8", "0xD0", "0x44"],
+    "type": "float"
+  },
+  "cameraX": {
+    "baseOffset": "0x11D4810",
+    "offsets": ["0x0", "0xD8", "0xD0", "0x48"],
+    "type": "float"
+  },
+  "cameraZoom": {
+    "baseOffset": "0x11D4810",
+    "offsets": ["0x0", "0xD8", "0xD0", "0x4C"],
+    "type": "float"
+  }
+}

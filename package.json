@@ -1,0 +1,21 @@
+{
+  "name": "amrtools-api",
+  "version": "1.0.0",
+  "private": true,
+  "type": "module",
+  "description": "API simples de licença AMRtools (UUID + HWID + offsets)",
+  "scripts": {
+    "start": "node src/server.js",
+    "dev": "node --watch src/server.js",
+    "seed": "node scripts/seed.js",
+    "push-offsets": "node scripts/push-offsets.js"
+  },
+  "engines": {
+    "node": ">=18"
+  },
+  "dependencies": {
+    "dotenv": "^16.4.7",
+    "fastify": "^5.2.1",
+    "firebase-admin": "^13.0.2"
+  }
+}

@@ -1,0 +1,11 @@
+services:
+  - type: web
+    name: amrtools-api
+    runtime: node
+    buildCommand: npm install
+    startCommand: npm start
+    envVars:
+      - key: FIREBASE_SERVICE_ACCOUNT
+        sync: false
+      - key: GITHUB_RELEASES_REPO
+        value: daviamr/amrtools-releases

@@ -1,0 +1,47 @@
+{
+  "_comment": "Offsets do RF Client (rfclient.exe). HP/SP atuais do CE; máximo = atual + 4.",
+  "processNames": [
+    "rfclient"
+  ],
+  "preferredProcess": "rfclient",
+  "moduleName": "",
+  "pointerSize": 4,
+  "pollIntervalMs": 10,
+  "hpCurrent": {
+    "baseOffset": "0x817868",
+    "offsets": ["0x2C", "0x50", "0x1EC", "0x1338"],
+    "type": "int32"
+  },
+  "hpMax": {
+    "baseOffset": "0x817868",
+    "offsets": ["0x2C", "0x50", "0x1EC", "0x133C"],
+    "type": "int32"
+  },
+  "spCurrent": {
+    "baseOffset": "0x817868",
+    "offsets": ["0x2C", "0x50", "0x20C", "0x4", "0x1340"],
+    "type": "int32"
+  },
+  "spMax": {
+    "baseOffset": "0x817868",
+    "offsets": ["0x2C", "0x50", "0x20C", "0x4", "0x1344"],
+    "type": "int32"
+  },
+  "characterName": {
+    "baseOffset": "0x0",
+    "offsets": [],
+    "type": "string",
+    "maxLength": 32
+  },
+  "characterClass": {
+    "baseOffset": "0x0",
+    "offsets": [],
+    "type": "int32"
+  },
+  "loginFlag": {
+    "baseOffset": "0x0",
+    "offsets": [],
+    "type": "int32",
+    "nonzeroMeansLoggedIn": true
+  }
+}
