@@ -30,6 +30,45 @@ function isExpired(expiresAt) {
 }
 
 /**
+ * Licença ativa e HWID bate. Não amarra máquina nova.
+ */
+export async function requireActiveLicense({ uuid, hwid }) {
+  const id = normalizeUuid(uuid);
+  const machine = normalizeHwid(hwid);
+
+  if (!isValidUuid(id)) {
+    return fail(400, "invalid_uuid", "UUID inválido.");
+  }
+  if (machine.length < 8) {
+    return fail(400, "invalid_hwid", "HWID inválido (mín. 8 caracteres).");
+  }
+
+  const snap = await getDb().collection("licenses").doc(id).get();
+  if (!snap.exists) {
+    return fail(404, "not_found", "Licença não encontrada.");
+  }
+
+  const data = snap.data() || {};
+  if (data.active === false) {
+    return fail(403, "inactive", "Licença desativada.");
+  }
+  if (isExpired(data.expiresAt)) {
+    return fail(403, "expired", "Licença expirada.");
+  }
+
+  const bound = normalizeHwid(data.hwid);
+  if (bound && bound !== machine) {
+    return fail(
+      403,
+      "hwid_mismatch",
+      "Esta licença já está vinculada a outra máquina."
+    );
+  }
+
+  return { ok: true, status: 200, uuid: id };
+}
+
+/**
  * Valida UUID + amarra 1 HWID.
  * Primeiro uso grava hwid; depois só a mesma máquina passa.
  */
