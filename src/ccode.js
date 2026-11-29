@@ -142,6 +142,28 @@ export async function upsertCCode({ uuid, hwid, code, gid, job, nick }) {
   return { status: 200, ...result };
 }
 
+/**
+ * GET: GIDs padrão (GM e afins) pra marcar sem C-Code na lista do usuário.
+ */
+export async function listKnownGids({ uuid, hwid }) {
+  const license = await requireActiveLicense({ uuid, hwid });
+  if (!license.ok) return license;
+
+  const snap = await getDb().collection("gids").get();
+  const items = [];
+  snap.forEach((doc) => {
+    const data = doc.data() || {};
+    const gid = Number(data.gid) || Number.parseInt(doc.id, 10);
+    if (!Number.isFinite(gid) || gid < 1_000_000) return;
+    items.push({
+      gid,
+      nick: parseNick(data.nick) || "GM",
+    });
+  });
+  items.sort((a, b) => a.gid - b.gid);
+  return { ok: true, status: 200, items };
+}
+
 function fail(status, code, message) {
   return { ok: false, status, code, message };
 }

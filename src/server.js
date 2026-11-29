@@ -2,7 +2,7 @@ import "dotenv/config";
 import Fastify from "fastify";
 import { initFirebase } from "./firebase.js";
 import { activateLicense } from "./license.js";
-import { lookupCCode, upsertCCode } from "./ccode.js";
+import { lookupCCode, upsertCCode, listKnownGids } from "./ccode.js";
 import { getLatestUpdate } from "./update.js";
 
 const port = Number(process.env.PORT || 8787);
@@ -98,6 +98,26 @@ app.put("/v1/ccode", async (req, reply) => {
     gid: body.gid,
     job: body.job,
     nick: body.nick,
+  });
+  if (!result.ok) {
+    return reply.code(result.status || 400).send({
+      ok: false,
+      code: result.code,
+      message: result.message,
+    });
+  }
+  return reply.send(result);
+});
+
+/**
+ * GET /v1/gids?uuid=&hwid=
+ * GIDs padrão (GM).
+ */
+app.get("/v1/gids", async (req, reply) => {
+  const query = req.query || {};
+  const result = await listKnownGids({
+    uuid: query.uuid,
+    hwid: query.hwid,
   });
   if (!result.ok) {
     return reply.code(result.status || 400).send({
