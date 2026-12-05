@@ -15,8 +15,10 @@ dotnet publish -c Release -r win-x86 --self-contained true -p:PublishSingleFile=
 1. Abra https://github.com/daviamr/amrtools-releases/releases/new
 2. Tag: `v1.0.3` (mesma versão do `.csproj`, com `v`)
 3. Title: `4MR Tools 1.0.3`
-4. Anexe o arquivo: `Autopot\publish\4MR Tools.exe` (**nome exato**, com espaço)
+4. Anexe o arquivo: `Autopot\publish\4MR Tools.exe` (espaço ou `4MR.Tools.exe` — a API aceita os dois)
 5. Publish release
+
+No Render, defina `GITHUB_TOKEN` (classic, scope `public_repo` ou um fine-grained read de `daviamr/amrtools-releases`). Sem token, o IP compartilhado do Render toma 403/502 no GitHub e o client antigo não mostra o diálogo de update.
 
 ## 3. Conferir API
 

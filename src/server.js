@@ -20,6 +20,10 @@ app.get("/v1/update", async (req, reply) => {
   const current = (req.query && req.query.current) || "";
   const result = await getLatestUpdate(current);
   if (!result.ok) {
+    req.log.warn(
+      { code: result.code, message: result.message },
+      "GET /v1/update falhou (GitHub)"
+    );
     return reply.code(result.status || 502).send({
       ok: false,
       code: result.code,

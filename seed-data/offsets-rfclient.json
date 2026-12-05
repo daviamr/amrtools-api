@@ -8,23 +8,23 @@
   "pointerSize": 4,
   "pollIntervalMs": 10,
   "hpCurrent": {
-    "baseOffset": "0x817868",
-    "offsets": ["0x2C", "0x50", "0x1EC", "0x1338"],
+    "baseOffset": "0x8A8868",
+    "offsets": ["0x54", "0x28", "0x20C", "0x4", "0x1390"],
     "type": "int32"
   },
   "hpMax": {
-    "baseOffset": "0x817868",
-    "offsets": ["0x2C", "0x50", "0x1EC", "0x133C"],
+    "baseOffset": "0x8A8868",
+    "offsets": ["0x54", "0x28", "0x20C", "0x4", "0x1394"],
     "type": "int32"
   },
   "spCurrent": {
-    "baseOffset": "0x817868",
-    "offsets": ["0x2C", "0x50", "0x20C", "0x4", "0x1340"],
+    "baseOffset": "0x8A8564",
+    "offsets": ["0x20", "0x1398"],
     "type": "int32"
   },
   "spMax": {
-    "baseOffset": "0x817868",
-    "offsets": ["0x2C", "0x50", "0x20C", "0x4", "0x1344"],
+    "baseOffset": "0x8A8564",
+    "offsets": ["0x20", "0x139C"],
     "type": "int32"
   },
   "characterName": {

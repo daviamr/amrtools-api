@@ -1,15 +1,35 @@
 /**
  * Lê a latest release pública do GitHub (amrtools-releases).
- * Sem token — repo público.
+ * Token opcional (GITHUB_TOKEN) — o IP do Render estoura o limite anônimo fácil.
  */
 
 const DEFAULT_REPO = "daviamr/amrtools-releases";
 
 let cache = { at: 0, payload: null };
-const CACHE_MS = 60_000;
+const CACHE_MS = 5 * 60_000;
 
 function repoSlug() {
   return (process.env.GITHUB_RELEASES_REPO || DEFAULT_REPO).trim();
+}
+
+function githubToken() {
+  return (
+    process.env.GITHUB_TOKEN ||
+    process.env.GH_TOKEN ||
+    process.env.GITHUB_RELEASES_TOKEN ||
+    ""
+  ).trim();
+}
+
+function githubHeaders() {
+  const headers = {
+    Accept: "application/vnd.github+json",
+    "User-Agent": "amrtools-api",
+    "X-GitHub-Api-Version": "2022-11-28",
+  };
+  const token = githubToken();
+  if (token) headers.Authorization = `Bearer ${token}`;
+  return headers;
 }
 
 function normalizeVersion(tag) {
@@ -18,17 +38,19 @@ function normalizeVersion(tag) {
     .replace(/^v/i, "");
 }
 
+function assetKey(name) {
+  return String(name || "")
+    .toLowerCase()
+    .replace(/[._]+/g, " ")
+    .replace(/\s+/g, " ")
+    .trim();
+}
+
 function pickExeAsset(assets) {
   if (!Array.isArray(assets)) return null;
   const preferred = ["4mr tools.exe", "4mrtools.exe", "amrtools.exe"];
   for (const want of preferred) {
-    const hit = assets.find(
-      (a) =>
-        a &&
-        typeof a.name === "string" &&
-        a.name.toLowerCase() === want &&
-        a.browser_download_url
-    );
+    const hit = assets.find((a) => a && assetKey(a.name) === want && a.browser_download_url);
     if (hit) return hit;
   }
   return assets.find(
@@ -38,6 +60,59 @@ function pickExeAsset(assets) {
       a.name.toLowerCase().endsWith(".exe") &&
       a.browser_download_url
   );
+}
+
+function payloadFromRelease(data) {
+  const asset = pickExeAsset(data?.assets);
+  return {
+    ok: true,
+    latestVersion: normalizeVersion(data?.tag_name) || null,
+    downloadUrl: asset?.browser_download_url || null,
+    releaseUrl: data?.html_url || null,
+    publishedAt: data?.published_at || null,
+    assetName: asset?.name || null,
+    message: asset ? "OK" : "Release sem EXE anexado.",
+  };
+}
+
+async function githubGet(path) {
+  const url = path.startsWith("http") ? path : `https://api.github.com${path}`;
+  const res = await fetch(url, { headers: githubHeaders() });
+  const text = await res.text().catch(() => "");
+  let json = null;
+  try {
+    json = text ? JSON.parse(text) : null;
+  } catch {
+    json = null;
+  }
+  return { res, text, json };
+}
+
+async function fetchLatestRelease() {
+  const repo = repoSlug();
+  const latest = await githubGet(`/repos/${repo}/releases/latest`);
+  if (latest.res.ok && latest.json?.tag_name) return { ok: true, data: latest.json };
+
+  if (latest.res.status === 404) {
+    const list = await githubGet(`/repos/${repo}/releases?per_page=5`);
+    if (list.res.ok && Array.isArray(list.json)) {
+      const published = list.json.find((r) => r && !r.draft && r.tag_name);
+      if (published) return { ok: true, data: published };
+      return { ok: true, empty: true };
+    }
+    if (list.res.status === 404) return { ok: true, empty: true };
+    return {
+      ok: false,
+      status: list.res.status,
+      message: `GitHub releases HTTP ${list.res.status}. ${list.text.slice(0, 200)}`,
+    };
+  }
+
+  return {
+    ok: false,
+    status: latest.res.status,
+    message: `GitHub releases HTTP ${latest.res.status}. ${latest.text.slice(0, 200)}`,
+  };
 }
 
 /**
@@ -50,7 +125,7 @@ function pickExeAsset(assets) {
  *   publishedAt: string | null,
  *   assetName: string | null,
  *   message?: string
- * }>}
+ * } | { ok: false, code: string, message: string, status: number }>}
  */
 export async function getLatestUpdate(clientVersion) {
   const now = Date.now();
@@ -58,19 +133,11 @@ export async function getLatestUpdate(clientVersion) {
     return withClientCompare(cache.payload, clientVersion);
   }
 
-  const repo = repoSlug();
-  const url = `https://api.github.com/repos/${repo}/releases/latest`;
-
-  let res;
+  let fetched;
   try {
-    res = await fetch(url, {
-      headers: {
-        Accept: "application/vnd.github+json",
-        "User-Agent": "amrtools-api",
-        "X-GitHub-Api-Version": "2022-11-28",
-      },
-    });
+    fetched = await fetchLatestRelease();
   } catch (err) {
+    if (cache.payload) return withClientCompare(cache.payload, clientVersion);
     return {
       ok: false,
       code: "github_unreachable",
@@ -79,7 +146,7 @@ export async function getLatestUpdate(clientVersion) {
     };
   }
 
-  if (res.status === 404) {
+  if (fetched.empty) {
     const empty = {
       ok: true,
       latestVersion: null,
@@ -93,28 +160,17 @@ export async function getLatestUpdate(clientVersion) {
     return withClientCompare(empty, clientVersion);
   }
 
-  if (!res.ok) {
-    const text = await res.text().catch(() => "");
+  if (!fetched.ok) {
+    if (cache.payload) return withClientCompare(cache.payload, clientVersion);
     return {
       ok: false,
       code: "github_error",
-      message: `GitHub releases HTTP ${res.status}. ${text.slice(0, 200)}`,
+      message: fetched.message,
       status: 502,
     };
   }
 
-  const data = await res.json();
-  const asset = pickExeAsset(data.assets);
-  const payload = {
-    ok: true,
-    latestVersion: normalizeVersion(data.tag_name) || null,
-    downloadUrl: asset?.browser_download_url || null,
-    releaseUrl: data.html_url || null,
-    publishedAt: data.published_at || null,
-    assetName: asset?.name || null,
-    message: asset ? "OK" : "Release sem AMRtools.exe anexado.",
-  };
-
+  const payload = payloadFromRelease(fetched.data);
   cache = { at: now, payload };
   return withClientCompare(payload, clientVersion);
 }
@@ -144,10 +200,7 @@ function withClientCompare(payload, clientVersion) {
   const latest = payload.latestVersion;
   const hasAsset = Boolean(payload.downloadUrl);
   const updateAvailable =
-    hasAsset &&
-    latest &&
-    clientVersion &&
-    compareVersions(latest, clientVersion) > 0;
+    hasAsset && latest && clientVersion && compareVersions(latest, clientVersion) > 0;
 
   return {
     ...payload,
