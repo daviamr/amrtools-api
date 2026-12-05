@@ -62,12 +62,29 @@ function pickExeAsset(assets) {
   );
 }
 
-function payloadFromRelease(data) {
+async function resolveDownloadUrl(url) {
+  if (!url) return url;
+  try {
+    const res = await fetch(url, {
+      method: "HEAD",
+      redirect: "manual",
+      headers: githubHeaders(),
+    });
+    const loc = res.headers.get("location");
+    if (loc && res.status >= 300 && res.status < 400) return loc;
+  } catch {
+    // client baixa o URL original
+  }
+  return url;
+}
+
+async function payloadFromRelease(data) {
   const asset = pickExeAsset(data?.assets);
+  const rawUrl = asset?.browser_download_url || null;
   return {
     ok: true,
     latestVersion: normalizeVersion(data?.tag_name) || null,
-    downloadUrl: asset?.browser_download_url || null,
+    downloadUrl: await resolveDownloadUrl(rawUrl),
     releaseUrl: data?.html_url || null,
     publishedAt: data?.published_at || null,
     assetName: asset?.name || null,
@@ -170,7 +187,7 @@ export async function getLatestUpdate(clientVersion) {
     };
   }
 
-  const payload = payloadFromRelease(fetched.data);
+  const payload = await payloadFromRelease(fetched.data);
   cache = { at: now, payload };
   return withClientCompare(payload, clientVersion);
 }
