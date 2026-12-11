@@ -8,8 +8,14 @@ const DEFAULT_REPO = "daviamr/amrtools-releases";
 let cache = { at: 0, payload: null };
 const CACHE_MS = 5 * 60_000;
 
+const DEFAULT_ASSET = "4MR.Tools.exe";
+
 function repoSlug() {
   return (process.env.GITHUB_RELEASES_REPO || DEFAULT_REPO).trim();
+}
+
+function assetFileName() {
+  return (process.env.GITHUB_RELEASES_ASSET || DEFAULT_ASSET).trim();
 }
 
 function githubToken() {
@@ -62,29 +68,16 @@ function pickExeAsset(assets) {
   );
 }
 
-async function resolveDownloadUrl(url) {
-  if (!url) return url;
-  try {
-    const res = await fetch(url, {
-      method: "HEAD",
-      redirect: "manual",
-      headers: githubHeaders(),
-    });
-    const loc = res.headers.get("location");
-    if (loc && res.status >= 300 && res.status < 400) return loc;
-  } catch {
-    // client baixa o URL original
-  }
-  return url;
-}
-
-async function payloadFromRelease(data) {
+function payloadFromRelease(data) {
   const asset = pickExeAsset(data?.assets);
+  // URL estável do github.com: o próprio GitHub redireciona pra uma SAS fresca
+  // a cada download. Nunca resolvemos a SAS aqui, pois ela expira em ~1h e
+  // deixava o client antigo preso no "Conectando…".
   const rawUrl = asset?.browser_download_url || null;
   return {
     ok: true,
     latestVersion: normalizeVersion(data?.tag_name) || null,
-    downloadUrl: await resolveDownloadUrl(rawUrl),
+    downloadUrl: rawUrl,
     releaseUrl: data?.html_url || null,
     publishedAt: data?.published_at || null,
     assetName: asset?.name || null,
@@ -103,6 +96,44 @@ async function githubGet(path) {
     json = null;
   }
   return { res, text, json };
+}
+
+/**
+ * Fallback sem rate limit: o feed Atom e a URL releases/latest/download são
+ * servidos pelo github.com (web), não pela api.github.com (limitada por IP).
+ * Usado quando a API do GitHub estoura o limite e não há token configurado.
+ */
+async function fetchFromAtom() {
+  const repo = repoSlug();
+  try {
+    const res = await fetch(`https://github.com/${repo}/releases.atom`, {
+      headers: { "User-Agent": "amrtools-api", Accept: "application/atom+xml" },
+    });
+    if (!res.ok) {
+      return { ok: false, status: res.status, message: `Atom HTTP ${res.status}` };
+    }
+    const xml = await res.text();
+    // Primeira tag na lista = release mais recente.
+    const m = xml.match(/\/releases\/tag\/([^"'<\s]+)/);
+    const tag = m ? m[1] : null;
+    if (!tag) return { ok: true, empty: true };
+
+    const asset = assetFileName();
+    const payload = {
+      ok: true,
+      latestVersion: normalizeVersion(tag),
+      // URL estável: sempre aponta pro asset do release mais recente e o
+      // GitHub redireciona pra SAS fresca a cada download.
+      downloadUrl: `https://github.com/${repo}/releases/latest/download/${encodeURIComponent(asset)}`,
+      releaseUrl: `https://github.com/${repo}/releases/tag/${tag}`,
+      publishedAt: null,
+      assetName: asset,
+      message: "OK (atom)",
+    };
+    return { ok: true, payload };
+  } catch (err) {
+    return { ok: false, status: 0, message: "Atom unreachable. " + (err?.message || "") };
+  }
 }
 
 async function fetchLatestRelease() {
@@ -178,6 +209,26 @@ export async function getLatestUpdate(clientVersion) {
   }
 
   if (!fetched.ok) {
+    // API do GitHub falhou (ex.: rate limit por IP no Render). Tenta o feed
+    // Atom público, que não passa pelo limite da api.github.com.
+    const atom = await fetchFromAtom().catch(() => ({ ok: false }));
+    if (atom.ok && atom.payload) {
+      cache = { at: now, payload: atom.payload };
+      return withClientCompare(atom.payload, clientVersion);
+    }
+    if (atom.ok && atom.empty) {
+      const empty = {
+        ok: true,
+        latestVersion: null,
+        downloadUrl: null,
+        releaseUrl: null,
+        publishedAt: null,
+        assetName: null,
+        message: "Nenhum release publicado ainda.",
+      };
+      cache = { at: now, payload: empty };
+      return withClientCompare(empty, clientVersion);
+    }
     if (cache.payload) return withClientCompare(cache.payload, clientVersion);
     return {
       ok: false,
@@ -187,7 +238,7 @@ export async function getLatestUpdate(clientVersion) {
     };
   }
 
-  const payload = await payloadFromRelease(fetched.data);
+  const payload = payloadFromRelease(fetched.data);
   cache = { at: now, payload };
   return withClientCompare(payload, clientVersion);
 }
